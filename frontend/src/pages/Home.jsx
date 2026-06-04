@@ -4,6 +4,8 @@ import { useAuth } from '../context/AuthContext';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import { getMovies } from '../api/api';
 import auditorioImg from '../assets/auditorio.jpg';
+import Faq from '../components/Faq';
+import Footer from '../components/Footer';
 
 const GENRE_MAP = {
   teatro: { color: 'from-purple-600 to-purple-900', gradient: 'from-purple-500/20 to-purple-900/10', icono: '🎭' },
@@ -193,7 +195,7 @@ export default function Home() {
               </div>
             ) : (
               <div className="relative">
-                <div className="flex gap-4 overflow-x-auto px-6 sm:px-12 pb-4 scrollbar-thin scrollbar-thumb-white/5 scrollbar-track-transparent snap-x snap-mandatory" style={{ scrollbarWidth: 'thin', scrollbarColor: 'rgba(255,255,255,0.05) transparent' }}>
+                <div className="flex gap-3 overflow-x-auto px-6 sm:px-12 pb-4 scrollbar-thin scrollbar-thumb-white/5 scrollbar-track-transparent snap-x snap-mandatory" style={{ scrollbarWidth: 'thin', scrollbarColor: 'rgba(255,255,255,0.05) transparent' }}>
                   {eventos.map((ev, i) => {
                     const style = getGenreStyle(ev.genre);
                     return (
@@ -203,42 +205,39 @@ export default function Home() {
                         whileInView={{ opacity: 1, x: 0 }}
                         viewport={{ once: true }}
                         transition={{ delay: i * 0.06, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-                        className="min-w-[280px] sm:min-w-[300px] w-[280px] sm:w-[300px] snap-start shrink-0"
+                        className="min-w-[160px] sm:min-w-[180px] w-[160px] sm:w-[180px] snap-start shrink-0"
                       >
-                        <div className="group relative bg-zinc-900/50 backdrop-blur-sm border border-white/5 rounded-2xl overflow-hidden flex flex-col transition-all duration-500 hover:border-white/10 hover:bg-zinc-900/80 hover:shadow-[0_20px_60px_rgba(0,0,0,0.5)] hover:scale-[1.02]">
+                        <div className="group relative bg-zinc-900/50 backdrop-blur-sm border border-white/5 rounded-xl overflow-hidden flex flex-col transition-all duration-500 hover:border-white/10 hover:bg-zinc-900/80 hover:shadow-[0_12px_40px_rgba(0,0,0,0.5)] hover:scale-[1.03]">
                           {ev.posterUrl ? (
-                            <div className="relative w-full aspect-[2/3] overflow-hidden">
+                            <div className="relative w-full aspect-[3/4] overflow-hidden">
                               <img src={ev.posterUrl} alt={ev.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
                               <div className="absolute inset-0 bg-gradient-to-t from-zinc-900 via-zinc-900/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                              <div className={`absolute top-3 left-3 flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-gradient-to-r ${style.color}`}>
-                                <span className="text-sm">{style.icono}</span>
-                                <span className="text-[0.6rem] tracking-[3px] uppercase text-white/90 font-semibold">{ev.genre || 'General'}</span>
+                              <div className={`absolute top-2 left-2 flex items-center gap-1 px-2 py-0.5 rounded bg-gradient-to-r ${style.color}`}>
+                                <span className="text-xs">{style.icono}</span>
+                                <span className="text-[0.5rem] tracking-[2px] uppercase text-white/90 font-semibold">{ev.genre || 'General'}</span>
                               </div>
                               <Link to={`/movies/booking/${ev.id}`} onClick={(e) => e.stopPropagation()} className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                                <span className="px-5 py-2.5 bg-cyan-500/90 backdrop-blur-sm rounded-lg text-white text-xs font-semibold uppercase tracking-wider hover:bg-cyan-500 transition-all shadow-lg">
+                                <span className="px-4 py-2 bg-cyan-500/90 backdrop-blur-sm rounded-lg text-white text-[10px] font-semibold uppercase tracking-wider hover:bg-cyan-500 transition-all shadow-lg">
                                   Asistir
                                 </span>
                               </Link>
                             </div>
                           ) : (
-                            <div className={`relative flex items-center gap-2.5 px-5 py-4 bg-gradient-to-r ${style.color}`}>
-                              <span className="text-xl">{style.icono}</span>
-                              <span className="text-[0.65rem] tracking-[3px] uppercase text-white/90 font-semibold">{ev.genre || 'General'}</span>
+                            <div className={`relative flex items-center gap-2 px-3 py-2.5 bg-gradient-to-r ${style.color}`}>
+                              <span className="text-base">{style.icono}</span>
+                              <span className="text-[0.5rem] tracking-[2px] uppercase text-white/90 font-semibold">{ev.genre || 'General'}</span>
                             </div>
                           )}
 
-                          <div className="relative p-4 flex flex-col flex-1">
+                          <div className="relative p-2.5 flex flex-col flex-1">
                             <div className="flex-1">
-                              <h3 className="text-sm font-bold text-white mb-1.5 leading-snug group-hover:text-cyan-400 transition-colors duration-300 line-clamp-1">{ev.title}</h3>
-                              <p className="text-[11px] text-white/30 mb-2 tracking-wide flex items-center gap-1.5">
-                                <svg className="w-3 h-3 text-cyan-400/60" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                              <h3 className="text-xs font-bold text-white mb-1 leading-snug group-hover:text-cyan-400 transition-colors duration-300 line-clamp-1">{ev.title}</h3>
+                              <p className="text-[9px] text-white/30 mb-1 tracking-wide flex items-center gap-1">
+                                <svg className="w-2.5 h-2.5 text-cyan-400/60" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
                                 {formatDate(ev.releaseDate)}
                               </p>
                               {ev.description && (
-                                <p className="text-xs text-white/25 leading-relaxed line-clamp-2">{ev.description}</p>
-                              )}
-                              {ev.durationMinutes && (
-                                <p className="text-[11px] text-white/15 mt-2">{ev.durationMinutes} min</p>
+                                <p className="text-[9px] text-white/25 leading-relaxed line-clamp-2">{ev.description}</p>
                               )}
                             </div>
                           </div>
@@ -254,6 +253,9 @@ export default function Home() {
           </div>
         </section>
       )}
+
+      <Faq />
+      <Footer />
     </div>
   );
 }

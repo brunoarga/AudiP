@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { getMyTickets, getTicket } from '../api/api';
+import { getMyTickets, getTicket, getPaymentStatus, createPayment } from '../api/api';
 import { useToast } from '../context/ToastContext';
 import { generateTicketPDF } from '../utils/TicketPDF';
 import { motion } from 'framer-motion';
@@ -8,13 +8,41 @@ export default function MisTickets() {
   const toast = useToast();
   const [tickets, setTickets] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [downloading, setDownloading] = useState(null);
+  const [paymentStatuses, setPaymentStatuses] = useState({});
+  const [processingPayment, setProcessingPayment] = useState(null);
+
+  const loadTickets = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await getMyTickets();
+      setTickets(res.data);
+
+      const statuses = {};
+      for (const ticket of res.data) {
+        try {
+          const paymentRes = await getPaymentStatus(ticket.ticketId);
+          statuses[ticket.ticketId] = paymentRes.data;
+        } catch {
+          statuses[ticket.ticketId] = { paid: false, status: 'UNKNOWN' };
+        }
+      }
+      setPaymentStatuses(statuses);
+    } catch (err) {
+      const msg = err.response?.status === 401
+        ? 'Sesión expirada. Iniciá sesión de nuevo.'
+        : 'Error al cargar tus tickets';
+      setError(msg);
+      toast(msg, 'error');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    getMyTickets()
-      .then(res => setTickets(res.data))
-      .catch(() => toast('Error al cargar tus tickets', 'error'))
-      .finally(() => setLoading(false));
+    loadTickets();
   }, []);
 
   const handleDownload = async (seatId) => {
@@ -28,6 +56,19 @@ export default function MisTickets() {
       toast(err.message || 'Error al descargar el ticket', 'error');
     } finally {
       setDownloading(null);
+    }
+  };
+
+  const handlePayment = async (seatId) => {
+    setProcessingPayment(seatId);
+    try {
+      const res = await createPayment(seatId);
+      const { initPoint } = res.data;
+      window.location.href = initPoint;
+    } catch (err) {
+      console.error('Error initiating payment:', err);
+      toast(err.response?.data?.error || 'Error al iniciar el pago', 'error');
+      setProcessingPayment(null);
     }
   };
 
@@ -53,11 +94,27 @@ export default function MisTickets() {
         <div className="flex items-center justify-between mb-8">
           <div>
             <h1 className="text-2xl font-bold text-white">Mis Tickets</h1>
-            <p className="text-sm text-white/30 mt-1">{tickets.length} reserva{tickets.length !== 1 ? 's' : ''}</p>
+            <p className="text-sm text-white/30 mt-1">
+              {tickets.length > 0
+                ? `${tickets.length} reserva${tickets.length !== 1 ? 's' : ''}`
+                : 'Tus tickets aparecen acá después de reservar'}
+            </p>
           </div>
+          {error && (
+            <button
+              onClick={loadTickets}
+              className="px-4 py-2 bg-white/5 border border-white/10 rounded-xl text-white/60 text-xs hover:bg-white/10 transition-colors"
+            >
+              Reintentar
+            </button>
+          )}
         </div>
 
-        {tickets.length === 0 ? (
+        {error ? (
+          <div className="bg-zinc-900/30 border border-white/5 rounded-2xl p-12 text-center">
+            <p className="text-red-400/80 text-sm">{error}</p>
+          </div>
+        ) : tickets.length === 0 ? (
           <div className="bg-zinc-900/30 border border-white/5 rounded-2xl p-12 text-center">
             <p className="text-white/20 text-sm">No tenés tickets activos</p>
           </div>
@@ -79,9 +136,9 @@ export default function MisTickets() {
                   />
                 )}
                 <div className="flex-1 min-w-0">
-                  <h3 className="text-white font-semibold text-sm truncate">{ticket.movieTitle}</h3>
+                  <h3 className="text-white font-semibold text-sm truncate">{ticket.movieTitle || 'Sin título'}</h3>
                   <p className="text-xs text-white/40 mt-0.5">
-                    Sala {ticket.roomName} · Butaca #{ticket.seatNumber}
+                    Sala {ticket.roomName || '—'} · Butaca #{ticket.seatNumber}
                   </p>
                   <p className="text-xs text-white/30">
                     {formatDate(ticket.showtimeDate)}
@@ -95,15 +152,32 @@ export default function MisTickets() {
                     }`}>
                       {ticket.checkedIn ? 'Asistió' : 'Pendiente'}
                     </span>
+                    <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${
+                      paymentStatuses[ticket.ticketId]?.paid
+                        ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/20'
+                        : 'bg-red-500/10 text-red-400 border border-red-500/20'
+                    }`}>
+                      {paymentStatuses[ticket.ticketId]?.paid ? 'Pagado' : 'Sin pagar'}
+                    </span>
                   </div>
                 </div>
-                <button
-                  onClick={() => handleDownload(ticket.ticketId)}
-                  disabled={downloading === ticket.ticketId}
-                  className="flex-shrink-0 px-4 py-2.5 bg-emerald-600/20 border border-emerald-500/25 rounded-xl text-emerald-400 text-xs font-semibold transition-all duration-200 hover:bg-emerald-600/30 hover:border-emerald-400/40 disabled:opacity-40"
-                >
-                  {downloading === ticket.ticketId ? '...' : 'PDF'}
-                </button>
+                {paymentStatuses[ticket.ticketId]?.paid ? (
+                  <button
+                    onClick={() => handleDownload(ticket.ticketId)}
+                    disabled={downloading === ticket.ticketId}
+                    className="flex-shrink-0 px-4 py-2.5 bg-emerald-600/20 border border-emerald-500/25 rounded-xl text-emerald-400 text-xs font-semibold transition-all duration-200 hover:bg-emerald-600/30 hover:border-emerald-400/40 disabled:opacity-40"
+                  >
+                    {downloading === ticket.ticketId ? '...' : 'PDF'}
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => handlePayment(ticket.ticketId)}
+                    disabled={processingPayment === ticket.ticketId}
+                    className="flex-shrink-0 px-4 py-2.5 bg-blue-600/20 border border-blue-500/25 rounded-xl text-blue-400 text-xs font-semibold transition-all duration-200 hover:bg-blue-600/30 hover:border-blue-400/40 disabled:opacity-40"
+                  >
+                    {processingPayment === ticket.ticketId ? '...' : 'Pagar'}
+                  </button>
+                )}
               </motion.div>
             ))}
           </div>

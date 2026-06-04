@@ -35,6 +35,8 @@ export const getNotifications = () => api.get('/notifications');
 export const getUnreadCount = () => api.get('/notifications/unread-count');
 export const createNotification = (data) => api.post('/notifications', data);
 export const markNotificationRead = (id) => api.put(`/notifications/${id}/read`);
+export const getAllNotifications = () => api.get('/notifications/all');
+export const deleteNotification = (id) => api.delete(`/notifications/${id}`);
 
 export const getRooms = () => api.get('/rooms');
 export const getRoom = (id) => api.get(`/rooms/${id}`);
@@ -62,12 +64,26 @@ export const deleteShowtime = (id) => api.delete(`/showtimes/${id}`);
 
 export const getTicket = (seatId) => api.get(`/tickets/${seatId}`);
 export const getMyTickets = () => api.get('/tickets');
+export const searchTickets = (username) => api.get('/tickets/search', { params: { username } });
+export const getTicketsByShowtime = (showtimeId) => api.get(`/tickets/showtime/${showtimeId}`);
 export const checkInSeat = (seatId) => api.put(`/tickets/${seatId}/checkin`);
+
+export const createPayment = (seatId) => api.post(`/payments/create/${seatId}`);
+export const getPaymentStatus = (seatId) => api.get(`/payments/status/${seatId}`);
+export const approvePaymentManually = (seatId) => api.post(`/payments/approve-manual/${seatId}`);
 
 export const uploadFile = (file) => {
   const formData = new FormData();
   formData.append('file', file);
   return api.post('/upload', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+};
+
+export const decodeQr = (imageBlob) => {
+  const formData = new FormData();
+  formData.append('image', imageBlob, 'qr.png');
+  return api.post('/qr/decode', formData, {
     headers: { 'Content-Type': 'multipart/form-data' },
   });
 };

@@ -14,6 +14,8 @@ import AdminRooms from './pages/AdminRooms';
 import AdminCalendar from './pages/AdminCalendar';
 import AdminSeats from './pages/AdminSeats';
 import AdminShowtimes from './pages/AdminShowtimes';
+import AdminCheckin from './pages/AdminCheckin';
+import AdminNotifications from './pages/AdminNotifications';
 import EventBooking from './pages/EventBooking';
 import NotificationsPage from './pages/Notifications';
 import MisTickets from './pages/MisTickets';
@@ -55,6 +57,8 @@ function Layout() {
             <Route path="/admin/calendar" element={<div className="page"><AdminRoute><AdminCalendar /></AdminRoute></div>} />
             <Route path="/admin/seats" element={<div className="page"><AdminRoute><AdminSeats /></AdminRoute></div>} />
             <Route path="/admin/showtimes" element={<div className="page"><AdminRoute><AdminShowtimes /></AdminRoute></div>} />
+            <Route path="/admin/checkin" element={<div className="page"><AdminRoute><AdminCheckin /></AdminRoute></div>} />
+            <Route path="/admin/notifications" element={<div className="page"><AdminRoute><AdminNotifications /></AdminRoute></div>} />
             <Route path="/notifications" element={<div className="page"><ProtectedRoute><NotificationsPage /></ProtectedRoute></div>} />
             <Route path="/tickets" element={<div className="page"><ProtectedRoute><MisTickets /></ProtectedRoute></div>} />
           </Routes>

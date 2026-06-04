@@ -40,12 +40,16 @@ export async function generateTicketPDF(ticket) {
   doc.line(margin + 8, y, pw - margin - 8, y);
   y += 6;
 
+  const TICKET_TYPE_LABELS = { ADULT: 'General Adulto', STUDENT: 'General Estudiante', CHILD: 'Menores (2-9 años)' };
+
   // info rows
-  const labels = ['EVENTO', 'SALA', 'BUTACA', 'FECHA', 'PRECIO'];
+  const labels = ['EVENTO', 'SALA', 'SECTOR', 'BUTACA', 'TIPO ENTRADA', 'FECHA', 'PRECIO'];
   const values = [
     ticket.movieTitle,
     ticket.roomName,
+    ticket.sector || '—',
     '#' + ticket.seatNumber,
+    TICKET_TYPE_LABELS[ticket.ticketType] || ticket.ticketType || '—',
     formatDate(ticket.showtimeDate),
     ticket.price != null ? '$' + Number(ticket.price).toFixed(2) : '—',
   ];

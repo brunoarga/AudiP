@@ -1,14 +1,27 @@
 import { useState, useEffect } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
-import { getMovie, getShowtimes, getSeats, bookSeat, getTicket } from '../api/api';
+import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom';
+import { getMovie, getShowtimes, getSeats, bookSeat, getTicket, createPayment, getPaymentStatus } from '../api/api';
 import { generateTicketPDF } from '../utils/TicketPDF';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { motion } from 'framer-motion';
 
+const TICKET_TYPES = [
+  { value: 'ADULT', label: 'General Adulto', price: '$1500', icon: '👤' },
+  { value: 'STUDENT', label: 'General Estudiante', price: '$1000', icon: '🎓' },
+  { value: 'CHILD', label: 'Menores (2-9 años)', price: '$500', icon: '🧒' },
+];
+
+const SECTOR_COLORS = {
+  VIP: { bg: 'bg-amber-500/15', border: 'border-amber-500/30', text: 'text-amber-400', dot: 'bg-amber-400' },
+  PLATEA: { bg: 'bg-purple-500/15', border: 'border-purple-500/30', text: 'text-purple-400', dot: 'bg-purple-400' },
+  POPULAR: { bg: 'bg-emerald-500/15', border: 'border-emerald-500/30', text: 'text-emerald-400', dot: 'bg-emerald-400' },
+};
+
 export default function EventBooking() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { user } = useAuth();
   const toast = useToast();
 
@@ -19,10 +32,13 @@ export default function EventBooking() {
   const [loading, setLoading] = useState(true);
   const [seatsLoading, setSeatsLoading] = useState(false);
   const [selectedSeat, setSelectedSeat] = useState(null);
-  const [form, setForm] = useState({ career: '' });
+  const [form, setForm] = useState({ career: '', ticketType: 'ADULT' });
   const [submitting, setSubmitting] = useState(false);
   const [bookedSeat, setBookedSeat] = useState(null);
   const [downloading, setDownloading] = useState(false);
+  const [isPaid, setIsPaid] = useState(false);
+  const [checkingPayment, setCheckingPayment] = useState(false);
+  const [processingPayment, setProcessingPayment] = useState(false);
 
   useEffect(() => {
     Promise.all([
@@ -36,6 +52,32 @@ export default function EventBooking() {
       navigate('/movies');
     }).finally(() => setLoading(false));
   }, [id]);
+
+  useEffect(() => {
+    const paymentStatus = searchParams.get('payment');
+    const seatId = searchParams.get('seat');
+
+    if (paymentStatus && seatId) {
+      setCheckingPayment(true);
+      getPaymentStatus(seatId)
+        .then(res => {
+          if (res.data.paid) {
+            setIsPaid(true);
+            setBookedSeat(Number(seatId));
+            toast('¡Pago aprobado!', 'success');
+          } else {
+            toast('Pago pendiente o no aprobado', 'info');
+          }
+        })
+        .catch(() => {
+          toast('Error al verificar el pago', 'error');
+        })
+        .finally(() => {
+          setCheckingPayment(false);
+          navigate(`/booking/${id}`, { replace: true });
+        });
+    }
+  }, [searchParams, id, navigate, toast]);
 
   const handleSelectShowtime = async (showtime) => {
     setSelectedShowtime(showtime);
@@ -72,7 +114,7 @@ export default function EventBooking() {
     }
     setSubmitting(true);
     try {
-      await bookSeat(selectedSeat.id, { career: form.career.trim() });
+      await bookSeat(selectedSeat.id, { career: form.career.trim(), ticketType: form.ticketType });
       toast('¡Butaca reservada con éxito!', 'success');
       setBookedSeat(selectedSeat.id);
       setSeats(prev => prev.map(s =>
@@ -84,6 +126,20 @@ export default function EventBooking() {
       toast('Error al reservar la butaca', 'error');
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handlePayment = async () => {
+    if (!bookedSeat) return;
+    setProcessingPayment(true);
+    try {
+      const res = await createPayment(bookedSeat);
+      const { initPoint } = res.data;
+      window.location.href = initPoint;
+    } catch (err) {
+      console.error('Error initiating payment:', err);
+      toast(err.response?.data?.error || 'Error al iniciar el pago', 'error');
+      setProcessingPayment(false);
     }
   };
 
@@ -219,6 +275,30 @@ export default function EventBooking() {
                   />
                 </div>
 
+                <div>
+                  <label className="block text-[10px] uppercase tracking-wider text-white/30 mb-2">Tipo de entrada</label>
+                  <div className="grid grid-cols-1 gap-2">
+                    {TICKET_TYPES.map(t => (
+                      <button
+                        key={t.value}
+                        type="button"
+                        onClick={() => setForm({ ...form, ticketType: t.value })}
+                        className={`flex items-center gap-3 px-4 py-3 rounded-xl border text-left transition-all duration-200 ${
+                          form.ticketType === t.value
+                            ? 'bg-cyan-500/10 border-cyan-500/40 text-cyan-400'
+                            : 'bg-white/[0.02] border-white/5 text-white/60 hover:bg-white/[0.04] hover:text-white'
+                        }`}
+                      >
+                        <span className="text-lg">{t.icon}</span>
+                        <div className="flex-1">
+                          <div className="text-sm font-medium">{t.label}</div>
+                        </div>
+                        <span className="text-xs font-semibold">{t.price}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
                 <div className="pt-2 border-t border-white/5">
                   <div className="flex justify-between text-sm mb-3">
                     <span className="text-white/40">Butaca seleccionada</span>
@@ -232,14 +312,32 @@ export default function EventBooking() {
                     {submitting ? 'Reservando...' : selectedSeat ? 'Confirmar reserva' : 'Seleccioná una butaca'}
                   </button>
                   {bookedSeat && (
-                    <button
-                      type="button"
-                      onClick={handleDownloadTicket}
-                      disabled={downloading}
-                      className="w-full mt-3 py-3 bg-emerald-600/30 border border-emerald-500/30 rounded-xl text-emerald-400 text-sm font-semibold transition-all duration-300 hover:bg-emerald-600/40 hover:border-emerald-400/50 disabled:opacity-40"
-                    >
-                      {downloading ? 'Generando...' : 'Descargar Ticket PDF'}
-                    </button>
+                    <div className="mt-3 space-y-2">
+                      {checkingPayment ? (
+                        <div className="flex items-center justify-center py-3">
+                          <div className="w-5 h-5 border-2 border-white/5 border-t-cyan-400 rounded-full animate-spin" />
+                          <span className="ml-2 text-xs text-white/40">Verificando pago...</span>
+                        </div>
+                      ) : isPaid ? (
+                        <button
+                          type="button"
+                          onClick={handleDownloadTicket}
+                          disabled={downloading}
+                          className="w-full py-3 bg-emerald-600/30 border border-emerald-500/30 rounded-xl text-emerald-400 text-sm font-semibold transition-all duration-300 hover:bg-emerald-600/40 hover:border-emerald-400/50 disabled:opacity-40"
+                        >
+                          {downloading ? 'Generando...' : 'Descargar Ticket PDF'}
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={handlePayment}
+                          disabled={processingPayment}
+                          className="w-full py-3 bg-gradient-to-r from-blue-600 to-cyan-500 rounded-xl text-white text-sm font-semibold transition-all duration-300 hover:from-blue-500 hover:to-cyan-400 hover:shadow-[0_0_25px_rgba(0,212,255,0.25)] disabled:opacity-40"
+                        >
+                          {processingPayment ? 'Iniciando pago...' : 'Pagar con Mercado Pago'}
+                        </button>
+                      )}
+                    </div>
                   )}
                 </div>
               </motion.form>
@@ -259,8 +357,10 @@ export default function EventBooking() {
                     </p>
                   </div>
                   <div className="flex items-center gap-3 text-xs">
-                    <span className="flex items-center gap-1.5 text-white/40"><span className="w-3 h-3 rounded bg-green-500/30 border border-green-500/40" /> Disponible</span>
-                    <span className="flex items-center gap-1.5 text-white/40"><span className="w-3 h-3 rounded bg-red-500/30 border border-red-500/40" /> Ocupada</span>
+                    <span className="flex items-center gap-1.5 text-amber-400"><span className="w-3 h-3 rounded bg-amber-400/30 border border-amber-400/40" /> VIP</span>
+                    <span className="flex items-center gap-1.5 text-purple-400"><span className="w-3 h-3 rounded bg-purple-400/30 border border-purple-400/40" /> Platea</span>
+                    <span className="flex items-center gap-1.5 text-emerald-400"><span className="w-3 h-3 rounded bg-emerald-400/30 border border-emerald-400/40" /> Popular</span>
+                    <span className="flex items-center gap-1.5 text-red-400"><span className="w-3 h-3 rounded bg-red-500/30 border border-red-500/40" /> Ocupada</span>
                     <span className="flex items-center gap-1.5 text-cyan-400"><span className="w-3 h-3 rounded bg-cyan-500 border border-cyan-400" /> Seleccionada</span>
                   </div>
                 </div>
@@ -277,6 +377,8 @@ export default function EventBooking() {
                       {seats.map((seat) => {
                         const isOccupied = seat.status === 'OCCUPIED';
                         const isSelected = selectedSeat?.id === seat.id;
+                        const sector = seat.sector || 'POPULAR';
+                        const sc = SECTOR_COLORS[sector] || SECTOR_COLORS.POPULAR;
                         return (
                           <motion.button
                             key={seat.id}
@@ -291,9 +393,9 @@ export default function EventBooking() {
                                 ? 'bg-cyan-500 text-white border border-cyan-400 scale-110 shadow-[0_0_15px_rgba(0,212,255,0.3)]'
                                 : isOccupied
                                   ? 'bg-red-500/15 text-red-400/50 border border-red-500/20 cursor-not-allowed'
-                                  : 'bg-green-500/10 text-green-400 border border-green-500/20 hover:bg-green-500/20 hover:scale-105 cursor-pointer'
+                                  : `${sc.bg} ${sc.text} border ${sc.border} hover:opacity-80 hover:scale-105 cursor-pointer`
                             }`}
-                            title={`Butaca ${seat.seatNumber}${isOccupied ? ` - ${seat.bookedBy || 'Ocupada'}${seat.bookedByCareer ? ` (${seat.bookedByCareer})` : ''}` : ' - Disponible'}`}
+                            title={`Butaca ${seat.seatNumber} · ${sector}${isOccupied ? ` - ${seat.bookedBy || 'Ocupada'}` : ' - Disponible'}`}
                           >
                             {seat.seatNumber}
                           </motion.button>

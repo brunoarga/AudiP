@@ -99,6 +99,8 @@ export default function Navbar() {
                   <Link to="/admin/seats" className="block px-4 py-2.5 text-sm text-white/60 hover:text-white hover:bg-white/5 transition-colors" onClick={() => setAdminMenuOpen(false)}>Butacas</Link>
                   <Link to="/admin/showtimes" className="block px-4 py-2.5 text-sm text-white/60 hover:text-white hover:bg-white/5 transition-colors" onClick={() => setAdminMenuOpen(false)}>Funciones</Link>
                   <Link to="/admin/users" className="block px-4 py-2.5 text-sm text-white/60 hover:text-white hover:bg-white/5 transition-colors" onClick={() => setAdminMenuOpen(false)}>Usuarios</Link>
+                  <Link to="/admin/checkin" className="block px-4 py-2.5 text-sm text-white/60 hover:text-white hover:bg-white/5 transition-colors" onClick={() => setAdminMenuOpen(false)}>Check-in</Link>
+                  <Link to="/admin/notifications" className="block px-4 py-2.5 text-sm text-white/60 hover:text-white hover:bg-white/5 transition-colors" onClick={() => setAdminMenuOpen(false)}>Notificaciones</Link>
                   <Link to="/admin/analytics" className="block px-4 py-2.5 text-sm text-white/60 hover:text-white hover:bg-white/5 transition-colors" onClick={() => setAdminMenuOpen(false)}>Analíticas</Link>
                   <div className="border-t border-white/5 my-1" />
                   <Link to="/movies/new" className="block px-4 py-2.5 text-sm text-white/60 hover:text-white hover:bg-white/5 transition-colors" onClick={() => setAdminMenuOpen(false)}>+ Nuevo Evento</Link>
